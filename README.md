@@ -1,4 +1,4 @@
-# Robot Arm System – Exercise 3
+# Robot Arm System
 
 Python implementation of the pick-and-place robot arm
 
