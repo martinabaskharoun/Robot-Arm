@@ -1,0 +1,79 @@
+---
+title: Robot Arm System – Class Diagram
+---
+classDiagram
+    direction TB
+
+    class Operator {
+        +loadJob(jobSpec : JobSpec) void
+        +acknowledgeError() void
+    }
+
+    class RobotController {
+        -state : RobotState
+        -currentPose : Pose
+        -taskQueue : List~JobSpec~
+        +startTask(task : JobSpec) void
+        +abortTask() void
+        +handleEvent(event : str) void
+    }
+
+    class KinematicsModule {
+        -jointAngles : JointAngles
+        -endEffectorPose : Pose
+        +computeIK(targetPose : Pose) JointAngles
+        +computeFK(jointAngles : JointAngles) Pose
+    }
+
+    class MotionPlanner {
+        -trajectory : List~JointAngles~
+        -speedLimits : dict
+        +planTrajectory(targetPose : Pose) List~JointAngles~
+        +executeTrajectory(traj : List~JointAngles~) bool
+    }
+
+    class VisionSystem {
+        -cameraFeed : Frame
+        -detectedObjects : List~Pose~
+        +captureImage() void
+        +detectPart() Pose
+    }
+
+    class Gripper {
+        -gripState : str
+        -forceLimit : float
+        +closeGrip() bool
+        +openGrip() bool
+        +measureForce() float
+    }
+
+    class SafetyManager {
+        -emergencyStop : bool
+        -safetyZones : List~Zone~
+        +checkSafe() bool
+        +engageEStop() void
+        +clearEStop() void
+    }
+
+    class ConveyorSystem {
+        -speed : float
+        -status : str
+        +startConveyor(speed : float) void
+        +stopConveyor() void
+        +notifyPartApproach(callback : Callable) void
+    }
+
+    Operator --> RobotController : loadJob()
+
+    RobotController *-- KinematicsModule
+    RobotController *-- MotionPlanner
+    RobotController *-- VisionSystem
+    RobotController *-- Gripper
+    RobotController *-- SafetyManager
+
+    RobotController --> ConveyorSystem : startConveyor() / stopConveyor()
+
+    SafetyManager --> ConveyorSystem : stopConveyor()
+
+
+    VisionSystem --> ConveyorSystem : detects

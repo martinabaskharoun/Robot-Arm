@@ -1,0 +1,78 @@
+---
+title: Robot Arm – Pick-and-Place Sequence
+---
+sequenceDiagram
+    actor Operator
+    participant RC  as RobotController
+    participant SM  as SafetyManager
+    participant CS  as ConveyorSystem
+    participant VS  as VisionSystem
+    participant MP  as MotionPlanner
+    participant KM  as KinematicsModule
+    participant GR  as Gripper
+
+    %% ── System startup ──────────────────────────────────────
+    Operator ->> RC : loadJob(jobSpec)
+    RC       ->> SM : checkSafe()
+    SM      -->> RC : safe = true
+    RC       ->> CS : startConveyor()
+
+    %% ── Main pick-and-place loop ─────────────────────────────
+    loop [for each part]
+
+        %% FIX: notifyPartApproach fires FROM ConveyorSystem TO RobotController
+        %% (was drawn going right toward VisionSystem — wrong direction)
+        CS ->> RC : notifyPartApproach(partPose)
+
+        %% RobotController now asks VisionSystem to confirm the part
+        RC  ->> VS : captureImage()
+        RC  ->> VS : detectPart()
+        VS -->> RC : partPose
+
+        alt [safe to pick]
+
+            %% ── Plan + execute pick trajectory ──────────────
+            RC  ->> MP : planTrajectory(pickPose)
+            MP  ->> KM : computeIK(pickPose)
+            KM -->> MP : jointTrajectory
+            RC  ->> SM : preMotionCheck()
+            SM -->> RC : ok
+            RC  ->> MP : executeTrajectory(jointTrajectory)
+            MP  ->> GR : approachAndHold()
+            GR -->> RC : gripConfirmed
+
+            %% ── Plan + execute place trajectory ─────────────
+            RC  ->> MP : planTrajectory(placePose)
+            MP  ->> KM : computeIK(placePose)
+            KM -->> MP : placeTrajectory
+            RC  ->> MP : executeTrajectory(placeTrajectory)
+            MP  ->> GR : releaseGrip()
+            GR -->> RC : releaseConfirmed
+            RC  ->> CS : updateStatus(partPlaced)
+
+        else [grip failure]
+
+            %% FIX: retries use a loop fragment, not alt
+            loop [retries < MAX_RETRIES]
+                RC ->> GR : retryGrip()
+                GR -->> RC : gripResult
+            end
+
+            alt [retries exceeded]
+                RC -->> RC  : notify(gripFailure)
+                RC  ->> RC  : transitionTo(Error)
+            end
+
+        end
+
+        %% ── Parallel periodic safety monitoring ─────────────
+        par [periodic checks]
+            RC  ->> SM : monitorSafety()
+            SM -->> RC : ok / violation
+            Note over RC,SM : if violation → transitionTo(Error)
+        end
+
+    end
+
+    %% ── Job complete ────────────────────────────────────────
+    RC -->> Operator : jobProgress(update)
