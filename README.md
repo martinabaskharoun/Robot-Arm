@@ -2,6 +2,8 @@
 
 A Python simulation of a pick-and-place robot arm. Models the full control stack — kinematics, motion planning, vision, gripping, safety, and conveyor — coordinated by a state-machine-driven controller.
 
+The focus of this project is the system architecture and the state-machine design. Kinematics, vision and hardware are simulated with simple stubs (for example, inverse kinematics returns placeholder joint angles).
+
 ---
 
 ## Architecture
@@ -60,9 +62,9 @@ Safety is polled every cycle. Any violation immediately transitions to Error.
 |------|---------|
 | `robot_arm_system.py` | Full implementation — all classes and state machine |
 | `main.py` | Four demo scenarios |
-| `state_machine.mermaid` | State machine diagram source |
-| `sequence_diagram.mermaid` | Pick-and-place sequence diagram source |
-| `class_diagram.mermaid` | Class diagram source |
+| `Modified Diagrams/state_machine.mermaid` | State machine diagram source |
+| `Modified Diagrams/sequence_diagram.mermaid` | Pick-and-place sequence diagram source |
+| `Modified Diagrams/class_diagram.mermaid` | Class diagram source |
 
 ---
 
