@@ -62,9 +62,10 @@ Safety is polled every cycle. Any violation immediately transitions to Error.
 |------|---------|
 | `robot_arm_system.py` | Full implementation — all classes and state machine |
 | `main.py` | Four demo scenarios |
-| `Modified Diagrams/state_machine.mermaid` | State machine diagram source |
-| `Modified Diagrams/sequence_diagram.mermaid` | Pick-and-place sequence diagram source |
-| `Modified Diagrams/class_diagram.mermaid` | Class diagram source |
+| `test_robot_arm.py` | Tests for the main scenarios, including the emergency stop |
+| `diagrams/state_machine.mermaid` | State machine diagram source |
+| `diagrams/sequence_diagram.mermaid` | Pick-and-place sequence diagram source |
+| `diagrams/class_diagram.mermaid` | Class diagram source |
 
 ---
 
@@ -82,6 +83,13 @@ Four scenarios run in sequence:
 | Two queued jobs | Back-to-back execution from the task queue |
 | Grip failure | Retries up to `MAX_GRIP_RETRIES`, then Error → operator reset |
 | Emergency stop | E-stop mid-move, conveyor halted, safety cleared, then reset |
+
+Run the tests with:
+
+```bash
+pip install pytest
+python -m pytest
+```
 
 ---
 

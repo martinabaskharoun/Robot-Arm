@@ -66,7 +66,7 @@ stateDiagram-v2
     MovingToPlacePosition   --> Error                  : [movementFailed]
     PlacingObject           --> Error                  : [releaseFailed]
 
-    %% Operator STOP from any active state 
+    %% Operator STOP from any active state
     Idle                    --> Stopped                : stop()
     DetectingObject         --> Stopped                : stop()
     MovingToPickPosition    --> Stopped                : stop()

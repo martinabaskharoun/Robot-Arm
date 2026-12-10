@@ -10,7 +10,9 @@ MAX_GRIP_RETRIES = 3
 
 @dataclass
 class Pose:
-    x: float; y: float; z: float
+    x: float
+    y: float
+    z: float
 
 @dataclass
 class JointAngles:
@@ -161,7 +163,7 @@ class ConveyorSystem:
 
     def __init__(self):
         self.speed:    float = 0.0
-        self.status:   str   = "stopped"                      # FIX 6
+        self.status:   str   = "stopped"
         self._observers: List[Callable[[Pose], None]] = []
 
     def start_conveyor(self, speed: float = 0.1) -> None:
@@ -251,7 +253,8 @@ class RobotController:
         }
 
         while self.state not in (RobotState.IDLE, RobotState.STOPPED, RobotState.ERROR):
-            if not self.task_queue:
+            # nothing left to do, but only stop once the arm is back home
+            if not self.task_queue and self.state is not RobotState.RETURNING_HOME:
                 self._go(RobotState.IDLE)
                 break
 
@@ -279,7 +282,10 @@ class RobotController:
         job  = self.task_queue[0]
         traj = self.planner.plan_trajectory(job.pick_pose)
 
-        if self.planner.execute_trajectory(traj):
+        ok = self.planner.execute_trajectory(traj)
+        if self.state is not RobotState.MOVING_TO_PICK_POSITION:
+            return False  # interrupted during the motion (e.g. e-stop)
+        if ok:
             self.current_pose = job.pick_pose
             self._go(RobotState.PICKING_OBJECT)
             return True
@@ -309,7 +315,10 @@ class RobotController:
         job  = self.task_queue[0]
         traj = self.planner.plan_trajectory(job.place_pose)
 
-        if self.planner.execute_trajectory(traj):
+        ok = self.planner.execute_trajectory(traj)
+        if self.state is not RobotState.MOVING_TO_PLACE_POSITION:
+            return False  # interrupted during the motion (e.g. e-stop)
+        if ok:
             self.current_pose = job.place_pose
             self._go(RobotState.PLACING_OBJECT)
             return True
